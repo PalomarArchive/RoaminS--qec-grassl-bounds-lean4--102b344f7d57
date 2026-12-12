@@ -1,0 +1,112 @@
+\documentclass[11pt,a4paper]{amsart}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs}
+\usepackage[hidelinks]{hyperref}
+\sloppy
+
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{remark}[theorem]{Remark}
+
+\title[Formal Lean 4 Upper Bounds for Binary QECC ($n \le 256$)]{Formal Lean 4 Upper Bounds for Binary Quantum Stabilizer Codes up to 256 Qubits via High-Precision Rains Shadow Certificates}
+
+\author{Romain Kocupyr}
+\date{December 12, 2026}
+
+\begin{document}
+
+\begin{abstract}
+We present a self-contained Lean~4 formalization (Lean~\texttt{v4.36.0}, Mathlib~\texttt{fc4f59e577feb1a4956671bc04ac18aaaf8cd842}) of the binary quantum MacWilliams identity, Rains's quantum shadow enumerator positivity, length and distance propagation for general (including degenerate) binary stabilizer codes $[[n, k, d]]_2$, and 1,355 explicit non-existence theorems proved via 399 exact high-precision integer Rains dual certificates. Compared against Markus Grassl's public binary QECC table (\texttt{codetables.de}, snapshot December 12, 2026), these formally certified bounds strictly tighten 1,355 open intervals across 154 lengths up to $n = 256$ qubits (cumulative distance reduction of 3,366, including up to 7 units on $[[251, 19]]$ from 85 to 78 and 6 units on $[[256, 20]]$ from 86 to 80, plus direct formal proofs resolving four monotonicity anomalies in the snapshot table). All 146 comparator declarations in \texttt{Solution.lean} verify with zero \texttt{sorry} and strictly standard axioms \texttt{\{propext, Classical.choice, Quot.sound\}}, outside the 146 deliberate challenge placeholders in \texttt{Challenge.lean}.
+\end{abstract}
+
+\maketitle
+
+\section{Model and Formalized Identities}
+
+Let $n \ge 1$ and let $W_n = (\mathbb{F}_2 \times \mathbb{F}_2)^n$ denote the binary symplectic Pauli space with symplectic pairing $\langle x, y \rangle = \sum_{i=1}^n (x_{i,1} y_{i,2} + x_{i,2} y_{i,1}) \in \mathbb{F}_2$, character $\chi(x, y) = (-1)^{\langle x, y \rangle}$, and Pauli Hamming weight $\mathrm{wt}(x) = |\{i \mid x_i \ne (0,0)\}|$.
+
+\begin{definition}[General binary stabilizer code]
+A finite subset $S \subseteq W_n$ defines a binary stabilizer code $[[n, k, d]]_2$ (denoted \texttt{IsStabilizerCode n k d}) if $k \le n$, $S$ is an isotropic additive subgroup of $W_n$ of cardinality $M := |S| = 2^{n-k}$, and every element $e \in S^\perp := \{e \in W_n \mid \forall x \in S,\ \chi(x, e) = 1\}$ of weight $\mathrm{wt}(e) < d$ belongs to $S$.
+\end{definition}
+
+Importantly, this definition imposes \emph{no purity restriction}: degenerate codes containing nontrivial stabilizers of weight strictly below $d$ are fully included. Let $A_j := |\{x \in S \mid \mathrm{wt}(x) = j\}|$ and $B_j := |\{e \in S^\perp \mid \mathrm{wt}(e) = j\}|$. Define the quantum shadow $S_{\mathrm{sh}} := \{e \in W_n \mid \forall x \in S,\ (-1)^{\mathrm{wt}(x)}\chi(x, e) = 1\}$ with weight enumerator $S_j$. Because the local parity law $(-1)^{\mathrm{wt}(x+y)} = (-1)^{\mathrm{wt}(x)+\mathrm{wt}(y)}\chi(x,y)$ holds on $W_n$, both $\chi(\cdot, e)$ and $(-1)^{\mathrm{wt}(\cdot)}\chi(\cdot, e)$ are group characters on $S$.
+
+\begin{theorem}[Quantum MacWilliams and Rains shadow positivity; \texttt{QEC.macWilliams}, \texttt{QEC.rains}]\label{thm:rains}
+Let $K_j(i) := [z^j]\,(1 + 3z)^{n-i}(1 - z)^i$ be the quaternary Krawtchouk polynomial. For every isotropic subgroup $S \subseteq W_n$ and every $0 \le j \le n$,
+\[
+  \sum_{x \in S} K_j(\mathrm{wt}(x)) \;=\; |S|\, B_j, \qquad
+  \sum_{x \in S} (-1)^{\mathrm{wt}(x)} K_j(\mathrm{wt}(x)) \;=\; |S|\, S_j \;\ge\; 0.
+\]
+\end{theorem}
+
+\section{Exact Integer Dual Certificates and Monotonicity}
+
+For $f \colon \mathbb{N} \to \mathbb{Z}$, define the shift operator $(U_a f)(j) := f(j) + a f(j+1)$ and $T_i f := (U_{-1}^i U_3^{n-i} f)(0) = \sum_{j=0}^n f(j) K_j(i)$.
+
+\begin{proposition}[Dual exclusion certificate with $k$-monotonicity]\label{prop:dual}
+Let $C, Y \colon \{0,\dots,n\} \to \mathbb{Z}$ satisfy $C_j = 0$ for $j \ge d$, $C_j \ge 0$ for all $j$, and $Y_j \ge 0$ for all $j$. If the integer residuals
+\[
+  R_i \;:=\; T_i C \;-\; (-1)^i T_i Y \;-\; 2^{n - k_0} C_i
+\]
+satisfy $R_i > 0$ for all $0 \le i \le n$, then no binary stabilizer code $[[n, k, d]]_2$ (degenerate or pure) exists for any $k \ge k_0$.
+\end{proposition}
+
+\begin{proof}
+Since $C_j \ge 0$ and $2^{n-k} \le 2^{n-k_0}$ for $k \ge k_0$, the residuals remain strictly positive at $M = 2^{n-k}$. For any $[[n, k, d]]_2$ code $S$, $B_j = A_j$ for all $0 \le j < d$ (even when $S$ is degenerate), so summing $R_{\mathrm{wt}(x)}$ over $x \in S$ cancels the $C$-terms identically by Theorem~\ref{thm:rains} and leaves
+\[
+  0 \;<\; R_0 \;\le\; \sum_{x \in S} R_{\mathrm{wt}(x)} \;=\; -M \sum_{j=0}^n Y_j S_j \;\le\; 0,
+\]
+a contradiction.
+\end{proof}
+
+We also formalize length propagation (\texttt{QEC.not\_code\_of\_next\_n}: extending $S$ by a single-qubit stabilizer $Z_{n+1}$ maps any $[[n, k, d]]_2$ code to an $[[n+1, k, d]]_2$ code) and distance monotonicity (\texttt{QEC.not\_code\_of\_le\_d}). To accelerate Lean kernel reduction on 78-digit integer coefficients, we prove the algebraic identity $T_i f = (U_{-4}^i h)(0)$ where $h(j) = (U_3^{n-j} f)(j)$.
+
+\section{High-Precision Sweep vs.\ \texttt{codetables.de} ($n \le 256$)}
+
+At $n > 100$, quaternary Krawtchouk entries exceed $10^{70}$, defeating standard 64-bit floating-point LP solvers. Using a 384--576 bit GMP simplex solver to search candidate duals $(C, Y)$ across all 29,228 open positive-rate intervals ($k \ge 1, n \le 256$) of Markus Grassl's binary QECC table \cite{Grassl} (snapshot December 12, 2026), and rounding only strictly positive integer certificates (none of the conclusions relies on floating-point solver reliability), we obtain \textbf{399 integer dual certificates} certifying \textbf{1,355 distinct tightened upper bounds} across 154 lengths (1,227 direct + 128 length propagations; cumulative reduction 3,366; 931 cells tightened by $\ge 2$ units).
+
+\begin{table}[ht]
+\centering
+\footnotesize
+\begin{tabular}{@{}rrrrl@{}}
+\toprule
+$n$ & $k$ & \texttt{codetables.de} (2026-12-12) & Certified upper bound & Remark \\
+\midrule
+251 & 19 & 44--85 & \textbf{78} & Gain 7 (largest outside anomalies) \\
+256 & 20 & 45--86 & \textbf{80} & Gain 6 (maximum length $n = 256$) \\
+109 & 6 & 22--37 & \textbf{35} & Gain 2 \\
+115 & 6 & 22--39 & \textbf{37} & Gain 2 \\
+68 & 16 & 12--27 & \textbf{19} & Monotonicity anomaly resolved directly \\
+96 & 50 & 10--24 & \textbf{15} & Monotonicity anomaly resolved directly \\
+113 & 73 & 9--21 & \textbf{12} & Monotonicity anomaly resolved directly \\
+252 & 216 & 6--19 & \textbf{10} & Monotonicity anomaly resolved directly \\
+\bottomrule
+\end{tabular}
+\caption{Selected Lean~4 certified upper-bound improvements relative to \texttt{codetables.de} (snapshot 2026-12-12; full table of 1,355 cells in \texttt{deliverable/grassl\_updates\_v2.csv}).}
+\end{table}
+
+\section{Formal Verification in Lean 4}
+
+The repository is pinned to Lean~\texttt{v4.36.0} and Mathlib~\texttt{fc4f59e577feb1a4956671bc04ac18aaaf8cd842} (full \texttt{module} system across 12 \texttt{.lean} files; \texttt{Challenge.lean} has 202 lines / 53.7~KiB with 146 deliberate \texttt{sorry} placeholders). Verification is reproduced via \texttt{lake exe cache get}, \texttt{lake build}, \texttt{lake comparator --config comparator.json}, and \texttt{python3 -B deliverable/verify\_v2.py} (checking 399 integer certificates across 80,914 weight inequalities and rejecting 1,995/1,995 mutations). All 146 declarations in \texttt{Solution.lean} contain zero \texttt{sorry} and depend strictly on \texttt{\{propext, Classical.choice, Quot.sound\}}.
+
+\begin{thebibliography}{3}
+\bibitem{CRSS}
+A.~R.~Calderbank, E.~M.~Rains, P.~W.~Shor, and N.~J.~A.~Sloane, \emph{Quantum error correction via codes over GF(4)}, IEEE Trans.\ Inform.\ Theory \textbf{44} (1998), 1369--1387, arXiv:quant-ph/9608006.
+
+\bibitem{Rains}
+E.~M.~Rains, \emph{Quantum shadow enumerators}, IEEE Trans.\ Inform.\ Theory \textbf{45} (1999), 2361--2366, arXiv:quant-ph/9611001.
+
+\bibitem{Grassl}
+M.~Grassl, \emph{Bounds on the minimum distance of linear codes and quantum codes}, online database at \url{https://www.codetables.de/} (consulted December 12, 2026).
+\end{thebibliography}
+
+\end{document}

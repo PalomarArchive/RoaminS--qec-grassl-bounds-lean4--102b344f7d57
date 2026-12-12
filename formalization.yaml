@@ -1,0 +1,79 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/formalization.schema.json
+version: "v0.4"
+
+project:
+  name: "Formal Lean 4 Upper Bounds for Binary Quantum Stabilizer Codes (1,355 Tightened Entries on Grassl's Table, n <= 256)"
+  description: >-
+    Self-contained Lean 4 (v4.36.0) formalization of the binary quantum MacWilliams identity,
+    Rains's quantum shadow enumerator inequality, length/distance propagation theorems, and
+    1,355 explicit non-existence theorems (¬ IsStabilizerCode n k d, covering all degenerate
+    binary stabilizer codes up to length n = 256) proved via 399 exact high-precision integer
+    Rains dual certificates. Compared against Markus Grassl's public binary QECC table
+    (codetables.de, snapshot 2026-12-12), these formally verified upper bounds strictly tighten
+    1,355 open intervals across 154 lengths (cumulative distance reduction of 3,366, including
+    up to 7 units on [[251, 19]] from 85 to 78, 6 units on [[256, 20]] from 86 to 80, and direct
+    formal proofs resolving 4 monotonicity anomalies in the snapshot table).
+  authors:
+    - "Romain Kocupyr"
+  license: "Apache-2.0"
+  responsible_maintainers:
+    - "Romain Kocupyr"
+
+classification:
+  arxiv: ["quant-ph", "cs.IT", "math.CO"]
+  msc2020: ["81P70", "94B65"]
+
+sources:
+  - title: "Quantum shadow enumerators"
+    authors: ["Eric M. Rains"]
+    type: "article"
+    relationship: "formalizes"
+    identifier: "arXiv:quant-ph/9611001"
+  - title: "Bounds on the minimum distance of linear codes and quantum codes (CodeTables.de)"
+    authors: ["Markus Grassl"]
+    type: "web"
+    relationship: "background"
+    identifier: "https://www.codetables.de/"
+  - title: "Quantum Error Correction via Codes over GF(4)"
+    authors: ["A. Robert Calderbank", "Eric M. Rains", "Peter W. Shor", "Neil J. A. Sloane"]
+    type: "article"
+    relationship: "background"
+    identifier: "arXiv:quant-ph/9608006"
+  - title: "Formal Lean 4 Upper Bounds for Binary Quantum Stabilizer Codes up to 256 Qubits (accompanying note paper/PAPER_NOTE.pdf)"
+    authors: ["Romain Kocupyr"]
+    type: "paper"
+    relationship: "formalizes"
+    identifier: "https://github.com/RoaminS/qec-grassl-bounds-lean4/blob/main/paper/PAPER_NOTE.pdf"
+    license: "Apache-2.0"
+
+automation:
+  methods:
+    - method: "agent"
+      framework: "Antigravity + formal-ag-forge + lean-colab-mcp"
+      models:
+        - "Gemini"
+        - "Codex (GPT-6.3 Astra)"
+  tool_setup: >-
+    High-precision GMP (384-576 bit) Rains shadow LP search, exact integer dual certification,
+    Lean 4 v4.36.0 / Mathlib fc4f59e5 formalization, and inter-family adversarial auditing
+    directed by Romain Kocupyr using Antigravity (Gemini) and Codex (GPT-6.3 Astra).
+
+review:
+  status: "self-assessed"
+
+scope:
+  summary: >-
+    Certifies 146 comparator declarations in Lean 4 v4.36.0 (Challenge.lean / Solution.lean):
+    quantum MacWilliams identity (QEC.macWilliams), Rains quantum shadow positivity (QEC.rains),
+    length and distance propagation for general (including degenerate) binary stabilizer codes
+    (QEC.not_code_of_next_n, QEC.not_code_of_le_d), 6 individual v1 exclusions, and 136 explicit
+    conjunction batches (QEC.no_batch_001 .. QEC.no_batch_136) explicitly covering all 1,355
+    tightened binary stabilizer code bounds up to n = 256. No lower-bound code existence claims
+    are made, and no interval in codetables.de is closed; improvements are measured against the
+    2026-12-12 codetables.de snapshot without claiming exhaustive bibliographic priority over
+    unpublished or unmerged bounds. Zero sorry_count and empty axioms refer specifically to the
+    checked proof modules (Solution.lean, QuantumCodes.lean, QuantumCodes/*.lean); Challenge.lean
+    intentionally contains 146 deliberate sorry placeholders as the Palomar audit surface.
+  sorry_count: 0
+  sorry_in_definitions: 0
+  axioms: []
